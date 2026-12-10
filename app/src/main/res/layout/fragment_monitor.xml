@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".ui.main.MonitorFragment">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="match_parent"
+		android:orientation="vertical">
+
+		<TableLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content">
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:padding="5dp">
+
+				<ToggleButton
+					android:id="@+id/toggleMonitor"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="ToggleButton"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+
+				<Button
+					android:id="@+id/buttonFightBackForce"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Fight Back Force" />
+
+			</TableRow>
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:padding="5dp">
+
+				<TextView
+					android:id="@+id/textViewVolume"
+					android:layout_width="100dp"
+					android:layout_height="wrap_content"
+					android:text="Volume: 00"
+					android:textAlignment="textEnd"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+
+				<SeekBar
+					android:id="@+id/seekBarVolume"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:max="12"
+					android:progress="0" />
+
+			</TableRow>
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:padding="5dp">
+
+				<TextView
+					android:id="@+id/textViewGain"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Gain: 0.00"
+					android:textAlignment="textEnd"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+
+				<SeekBar
+					android:id="@+id/seekBarGain"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:max="200"
+					android:progress="100" />
+
+			</TableRow>
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:padding="5dp">
+
+				<TextView
+					android:id="@+id/textViewMagFactor"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Mag. Factor: 000"
+					android:textAlignment="textEnd"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+
+				<SeekBar
+					android:id="@+id/seekBarMagFactor"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:max="1000"
+					android:progress="100" />
+
+			</TableRow>
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent"
+				android:padding="5dp">
+
+				<TextView
+					android:id="@+id/textViewVolumeFactor"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Vol. Factor:  00"
+					android:textAlignment="textEnd"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+
+				<SeekBar
+					android:id="@+id/seekBarVolumeFactor"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:max="100"
+					android:progress="5" />
+
+			</TableRow>
+
+		</TableLayout>
+
+		<TableLayout
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content">
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent" >
+
+				<CheckBox
+					android:id="@+id/checkBoxFiredAllTheTime"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Fired All The Time"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+			</TableRow>
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent" >
+
+				<CheckBox
+					android:id="@+id/checkFightBackScheduleOn"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Fight Back Schedule On"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+			</TableRow>
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent" >
+
+				<CheckBox
+					android:id="@+id/checkBoxFilterLowerBin"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Filter Lower Bin"
+					android:textAppearance="@style/TextAppearance.AppCompat.Medium" />
+			</TableRow>
+
+			<TableRow
+				android:layout_width="match_parent"
+				android:layout_height="match_parent" >
+
+				<CheckBox
+					android:id="@+id/checkBoxFightBackOn"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="Fight Back On"
+					android:textAppearance="@style/TextAppearance.AppCompat.Small" />
+			</TableRow>
+		</TableLayout>
+
+	</LinearLayout>
+
+
+</androidx.constraintlayout.widget.ConstraintLayout>
