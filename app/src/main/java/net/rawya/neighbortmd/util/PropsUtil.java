@@ -77,10 +77,10 @@ public class PropsUtil {
     }
 
     public double getGain() {
-        float retGain = this.sharedPreferences.getFloat(PropsUtil.PROP_GAIN, 0.40f);
+        float retGain = this.sharedPreferences.getFloat(PropsUtil.PROP_GAIN, 2.00f);
         Log.d(LOG_TAG, "retGain: " + retGain);
 
-        retGain = 1.00f;
+        retGain = 2.00f;
         return retGain;
     }
 
