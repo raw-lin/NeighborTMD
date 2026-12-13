@@ -5,6 +5,8 @@ import android.util.Log;
 
 import net.rawya.dsp.util.AudioEvent;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
 /**
@@ -33,6 +35,7 @@ public class PropsUtil {
     private static final String PROP_ONLY_FILTER_LOWERBIN = "onlyFilterLowerBin";
     private static final String PROP_FIRED_ALL_THETIME = "firedAllTheTime";
     private static final String PROP_FIGHT_BACK_SCHEDULE_ON = "fightBackScheduleOn";
+    private static final String PROP_FIGHT_BACK_SCHEDULES = "fightBackSchedules";
 
 
     private SharedPreferences sharedPreferences;
@@ -92,9 +95,7 @@ public class PropsUtil {
     }
 
     public double getMagnitudeFactor() {
-        double val = this.sharedPreferences.getFloat(PropsUtil.PROP_MAGNITUDE_FACTOR, 410f);
-
-        val = 100f;
+        double val = this.sharedPreferences.getFloat(PropsUtil.PROP_MAGNITUDE_FACTOR, 500f);
         Log.d(LOG_TAG, PropsUtil.PROP_MAGNITUDE_FACTOR + ": " + val);
         return val;
     }
@@ -143,7 +144,7 @@ public class PropsUtil {
     }
 
     public boolean isFightBackScheduleOn() {
-        boolean val = this.sharedPreferences.getBoolean(PropsUtil.PROP_FIRED_ALL_THETIME, false);
+        boolean val = this.sharedPreferences.getBoolean(PropsUtil.PROP_FIGHT_BACK_SCHEDULE_ON, true);
         Log.d(LOG_TAG, PropsUtil.PROP_FIGHT_BACK_SCHEDULE_ON + ": " + val);
         return val;
     }
@@ -151,6 +152,50 @@ public class PropsUtil {
     public void setFightBackScheduleOn(boolean val) {
         SharedPreferences.Editor editor = this.sharedPreferences.edit();
         editor.putBoolean(PropsUtil.PROP_FIGHT_BACK_SCHEDULE_ON, val);
+        editor.commit();
+    }
+
+    public List<Integer> getFightBackSchedules() {
+        String value = this.sharedPreferences.getString(
+                PropsUtil.PROP_FIGHT_BACK_SCHEDULES,
+                "30:390");
+        List<Integer> schedules = new ArrayList<>();
+
+        for (String item : value.split(",")) {
+            String[] pair = item.trim().split(":");
+            if (pair.length != 2) {
+                continue;
+            }
+            try {
+                schedules.add(Integer.parseInt(pair[0].trim()));
+                schedules.add(Integer.parseInt(pair[1].trim()));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        if (schedules.size() != 2) {
+            schedules = new ArrayList<>();
+            int[] defaults = {30, 390};
+            for (int valueDefault : defaults) {
+                schedules.add(valueDefault);
+            }
+        }
+
+        return schedules;
+    }
+
+    public void setFightBackSchedule(int index, boolean isStart, int minuteOfDay) {
+        List<Integer> schedules = this.getFightBackSchedules();
+        int scheduleIndex = index * 2 + (isStart ? 0 : 1);
+        if (index < 0 || index >= 1) {
+            return;
+        }
+
+        schedules.set(scheduleIndex, minuteOfDay);
+        SharedPreferences.Editor editor = this.sharedPreferences.edit();
+        editor.putString(
+                PropsUtil.PROP_FIGHT_BACK_SCHEDULES,
+                schedules.get(0) + ":" + schedules.get(1));
         editor.commit();
     }
 

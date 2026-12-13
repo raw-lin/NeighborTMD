@@ -472,30 +472,14 @@ public class MonitorThread
 
         boolean fightBackSchedule = false;
         if (this.audioEvent.isFightBackScheduleOn()) {
-            int nextMinute = RandomUtils.nextInt(0, 4);
-
-            List<Integer> scheduleList = new ArrayList();
-
-            scheduleList.add(60 * 1 + 15 + nextMinute); //  01:15
-            scheduleList.add(60 * 5 + nextMinute); //  05:00
-            scheduleList.add(60 * 12 + 12 + nextMinute); // 12:12
-            scheduleList.add(60 * 16 + 11 + nextMinute); // 16:11
-
-        /* Test */
-            //scheduleList.add(60 * 11 + 59);
-
-            for (Integer schedule : scheduleList) {
-                Calendar calendarFired = Calendar.getInstance();
-                //calendarFired.after()
-
-                Calendar calendarEnd = Calendar.getInstance();
-                calendarEnd.setTime(calendarFired.getTime());
-                calendarEnd.add(Calendar.MINUTE, 10);
-
-                if (schedule.intValue() < firedTime //
-                        && firedTime < (schedule.intValue() + 10)) {
-                    Log.d(LOG_TAG, "fightBackSchedule: " + Math.round(firedTime / 60) + ":" + (firedTime % 60) //
-                            + " " + Math.round(schedule / 60) + ":" + (schedule % 60));
+            List<Integer> schedules = PropsUtil.getInstance().getFightBackSchedules();
+            for (int i = 0; i < schedules.size(); i += 2) {
+                int start = schedules.get(i);
+                int end = schedules.get(i + 1);
+                if (start <= firedTime && firedTime < end) {
+                    Log.d(LOG_TAG, "fightBackSchedule: " + hour + ":" + minute
+                            + " " + (start / 60) + ":" + (start % 60)
+                            + "-" + (end / 60) + ":" + (end % 60));
                     fightBackSchedule = true;
                 }
             }
