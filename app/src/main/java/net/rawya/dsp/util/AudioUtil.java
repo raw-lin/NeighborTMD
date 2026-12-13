@@ -149,10 +149,13 @@ public class AudioUtil {
 
         //Log.d(LOG_TAG, "audioRecord.getBufferSizeInFrames: " + audioRecord.getBufferSizeInFrames());
 
-        Log.d(LOG_TAG, "audioRecord AcousticEchoCanceler.isAvailable: " + AutomaticGainControl.isAvailable());
+        Log.d(LOG_TAG, "audioRecord AcousticEchoCanceler.isAvailable: " + AcousticEchoCanceler.isAvailable());
         if (AcousticEchoCanceler.isAvailable()) {
-            AcousticEchoCanceler echoCancler = AcousticEchoCanceler.create(audioRecord.getAudioSessionId());
             try {
+                AcousticEchoCanceler echoCancler = AcousticEchoCanceler.create(audioRecord.getAudioSessionId());
+                if (echoCancler == null) {
+                    throw new IllegalStateException("AcousticEchoCanceler.create() returned null");
+                }
                 echoCancler.setEnabled(true);
             } catch (Throwable e) {
                 System.err.println(e.getMessage());
@@ -168,8 +171,16 @@ public class AudioUtil {
 
         Log.d(LOG_TAG, "audioRecord NoiseSuppressor.isAvailable: " + NoiseSuppressor.isAvailable());
         if (NoiseSuppressor.isAvailable()) {
-            NoiseSuppressor noiseSuppressor = NoiseSuppressor.create(audioRecord.getAudioSessionId());
-            noiseSuppressor.setEnabled(true);
+            try {
+                NoiseSuppressor noiseSuppressor = NoiseSuppressor.create(audioRecord.getAudioSessionId());
+                if (noiseSuppressor == null) {
+                    throw new IllegalStateException("NoiseSuppressor.create() returned null");
+                }
+                noiseSuppressor.setEnabled(true);
+            } catch (Throwable e) {
+                System.err.println(e.getMessage());
+                Log.e(LOG_TAG, "AudioUtil: ", e);
+            }
         }
 
 //        if (audioRecord.getState() == AudioRecord.READ_BLOCKING) {

@@ -173,8 +173,34 @@ public class MonitorThread
                 audioRecord = AudioUtil.getInstance().getAudioRecord(this.audioEvent);
             }
 
-            if (AudioRecord.RECORDSTATE_RECORDING != audioRecord.getRecordingState()) {
-                audioRecord.startRecording();
+            if (audioRecord == null || audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+                Log.e(LOG_TAG, "AudioRecord is not initialized");
+                if (audioRecord != null) {
+                    audioRecord.release();
+                }
+                audioRecord = null;
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                continue;
+            }
+
+            try {
+                if (AudioRecord.RECORDSTATE_RECORDING != audioRecord.getRecordingState()) {
+                    audioRecord.startRecording();
+                }
+            } catch (Throwable e) {
+                audioRecord.release();
+                audioRecord = null;
+                Log.e(LOG_TAG, "Unable to start audio recording", e);
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException interruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                continue;
             }
 
             // audioData is too large, sound will be legacy.
