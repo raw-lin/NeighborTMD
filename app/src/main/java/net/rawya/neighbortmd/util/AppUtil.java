@@ -2,6 +2,8 @@ package net.rawya.neighbortmd.util;
 
 import android.app.Application;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import android.view.Window;
@@ -10,8 +12,11 @@ import android.view.WindowManager;
 import net.rawya.neighbortmd.integration.db.util.NeighbortmdSQLiteOpenHelper;
 import net.rawya.neighbortmd.integration.util.EntityIntentService;
 import net.rawya.neighbortmd.service.delegate.NeighbortmdServiceDelegate;
+import net.rawya.neighbortmd.layout.listener.ToggleButtonMicListener;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
+
+import java.util.Calendar;
 
 /**
  * Copyright (c) RawYa HOME. All rights reserved.
@@ -29,6 +34,9 @@ public class AppUtil extends Application {
     private static final String LOG_TAG = AppUtil.class.getName();
 
     private static Application sApplication;
+    private final Handler scheduleHandler = new Handler(Looper.getMainLooper());
+    private boolean scheduledMonitorRunning = false;
+    private long nextMicRecoveryCheckMillis = 0;
 
     public static Application getApplication() {
         return AppUtil.sApplication;
@@ -95,7 +103,56 @@ public class AppUtil extends Application {
             }
         }
 
+        this.scheduleHandler.post(this.scheduleMonitorRunnable);
 
+
+    }
+
+    private final Runnable scheduleMonitorRunnable = new Runnable() {
+        @Override
+        public void run() {
+            boolean active = PropsUtil.getInstance().isFightBackScheduleActive();
+            if (active && !scheduledMonitorRunning) {
+                scheduledMonitorRunning = true;
+                nextMicRecoveryCheckMillis = getNextHalfHourMillis();
+                PropsUtil.getInstance().setMicOpen(true);
+                NeighbortmdServiceDelegate.getInstance().startMonitor(AppUtil.getContext());
+                ToggleButtonMicListener.updateMicToggle(true);
+                Log.d(LOG_TAG, "Fight-back schedule started monitoring");
+            } else if (!active && scheduledMonitorRunning) {
+                scheduledMonitorRunning = false;
+                nextMicRecoveryCheckMillis = 0;
+                PropsUtil.getInstance().setMicOpen(false);
+                NeighbortmdServiceDelegate.getInstance().stopMonitor();
+                ToggleButtonMicListener.updateMicToggle(false);
+                Log.d(LOG_TAG, "Fight-back schedule stopped monitoring");
+            } else if (active && nextMicRecoveryCheckMillis > 0
+                    && System.currentTimeMillis() >= nextMicRecoveryCheckMillis) {
+                nextMicRecoveryCheckMillis = getNextHalfHourMillis();
+                if (!PropsUtil.getInstance().isMicOpen()) {
+                    PropsUtil.getInstance().setMicOpen(true);
+                    NeighbortmdServiceDelegate.getInstance().startMonitor(AppUtil.getContext());
+                    ToggleButtonMicListener.updateMicToggle(true);
+                    Log.d(LOG_TAG, "Fight-back schedule reopened the microphone switch");
+                }
+            }
+            scheduleHandler.postDelayed(this, 30000);
+        }
+    };
+
+    private long getNextHalfHourMillis() {
+        Calendar next = Calendar.getInstance();
+        next.set(Calendar.SECOND, 0);
+        next.set(Calendar.MILLISECOND, 0);
+
+        int minute = next.get(Calendar.MINUTE);
+        if (minute < 30) {
+            next.set(Calendar.MINUTE, 30);
+        } else {
+            next.add(Calendar.HOUR_OF_DAY, 1);
+            next.set(Calendar.MINUTE, 0);
+        }
+        return next.getTimeInMillis();
     }
 
     @Override
