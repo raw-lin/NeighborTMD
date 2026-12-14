@@ -19,6 +19,7 @@ import android.view.WindowManager;
 import net.rawya.dsp.filter.AudioFilter;
 import net.rawya.dsp.util.AudioEvent;
 import net.rawya.dsp.util.AudioUtil;
+import net.rawya.neighbortmd.R;
 
 import org.apache.commons.lang3.RandomUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -392,14 +393,9 @@ public class MonitorThread
 
         try {
             File audioDirectory = AppUtil.getContext().getExternalFilesDir(null);
-            if (audioDirectory == null) {
-                throw new IllegalStateException("App external storage is unavailable");
-            }
-            File fightBackFile = new File(audioDirectory, "tmd.ogg");
-            if (!fightBackFile.isFile() || !fightBackFile.canRead()) {
-                throw new IllegalStateException("Fight-back audio is missing or unreadable: " + fightBackFile);
-            }
-            Log.d(LOG_TAG, "fightBack: " + fightBackFile.getAbsolutePath());
+            File fightBackFile = audioDirectory == null
+                    ? null
+                    : new File(audioDirectory, "tmd.ogg");
 
             mediaPlayer = new MediaPlayer();
             mediaPlayer.setAudioAttributes(new AudioAttributes.Builder()
@@ -421,7 +417,22 @@ public class MonitorThread
                 throw new IllegalStateException("Could not route fight-back playback to Bluetooth A2DP");
             }
 
-            mediaPlayer.setDataSource(fightBackFile.getAbsolutePath());
+            if (fightBackFile != null && fightBackFile.isFile() && fightBackFile.canRead()) {
+                Log.d(LOG_TAG, "fightBack external file: " + fightBackFile.getAbsolutePath());
+                mediaPlayer.setDataSource(fightBackFile.getAbsolutePath());
+            } else {
+                android.content.res.AssetFileDescriptor descriptor =
+                        AppUtil.getContext().getResources().openRawResourceFd(R.raw.tmd);
+                if (descriptor == null) {
+                    throw new IllegalStateException("Built-in tmd.ogg is unavailable");
+                }
+                Log.d(LOG_TAG, "fightBack built-in resource: tmd.ogg");
+                mediaPlayer.setDataSource(
+                        descriptor.getFileDescriptor(),
+                        descriptor.getStartOffset(),
+                        descriptor.getLength());
+                descriptor.close();
+            }
             mediaPlayer.prepare();
             mediaPlayer.setLooping(false);
             mediaPlayer.setVolume(1.0f, 1.0f);
@@ -498,16 +509,9 @@ public class MonitorThread
 
         boolean fightBackSchedule = false;
         if (this.audioEvent.isFightBackScheduleOn()) {
-            List<Integer> schedules = PropsUtil.getInstance().getFightBackSchedules();
-            for (int i = 0; i < schedules.size(); i += 2) {
-                int start = schedules.get(i);
-                int end = schedules.get(i + 1);
-                if (start <= firedTime && firedTime < end) {
-                    Log.d(LOG_TAG, "fightBackSchedule: " + hour + ":" + minute
-                            + " " + (start / 60) + ":" + (start % 60)
-                            + "-" + (end / 60) + ":" + (end % 60));
-                    fightBackSchedule = true;
-                }
+            fightBackSchedule = PropsUtil.getInstance().isFightBackScheduleActive();
+            if (fightBackSchedule) {
+                Log.d(LOG_TAG, "fightBackSchedule: " + hour + ":" + minute);
             }
         }
 

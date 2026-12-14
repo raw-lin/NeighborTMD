@@ -5,6 +5,8 @@ import android.util.Log;
 import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.ToggleButton;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
@@ -13,6 +15,8 @@ import androidx.annotation.Nullable;
 import net.rawya.neighbortmd.R;
 import net.rawya.neighbortmd.service.delegate.NeighbortmdServiceDelegate;
 import net.rawya.neighbortmd.util.PropsUtil;
+
+import java.lang.ref.WeakReference;
 
 /**
  * Copyright (c) RawYa HOME. All rights reserved.
@@ -33,6 +37,18 @@ public class ToggleButtonMicListener implements ToggleButton.OnCheckedChangeList
 
     private View rootView;
     private ToggleButton view;
+    private static WeakReference<ToggleButton> currentView;
+
+    public static void updateMicToggle(boolean checked) {
+        if (currentView == null) {
+            return;
+        }
+        ToggleButton toggle = currentView.get();
+        if (toggle == null) {
+            return;
+        }
+        new Handler(Looper.getMainLooper()).post(() -> toggle.setChecked(checked));
+    }
 
     public ToggleButtonMicListener(View rootView) {
         this(rootView, (ToggleButton) rootView.findViewById(ToggleButtonMicListener.RESOURCE));
@@ -41,6 +57,7 @@ public class ToggleButtonMicListener implements ToggleButton.OnCheckedChangeList
     public ToggleButtonMicListener(View rootView, ToggleButton view) {
         this.rootView = rootView;
         this.view = view;
+        currentView = new WeakReference<>(view);
 
         view.setOnCheckedChangeListener(this);
     }

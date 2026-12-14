@@ -7,6 +7,7 @@ import net.rawya.dsp.util.AudioEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Calendar;
 import java.util.Properties;
 
 /**
@@ -197,6 +198,28 @@ public class PropsUtil {
                 PropsUtil.PROP_FIGHT_BACK_SCHEDULES,
                 schedules.get(0) + ":" + schedules.get(1));
         editor.commit();
+    }
+
+    public boolean isFightBackScheduleActive() {
+        if (!this.isFightBackScheduleOn()) {
+            return false;
+        }
+
+        Calendar calendar = Calendar.getInstance();
+        int minuteOfDay = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE);
+        List<Integer> schedules = this.getFightBackSchedules();
+        for (int i = 0; i + 1 < schedules.size(); i += 2) {
+            int start = schedules.get(i);
+            int end = schedules.get(i + 1);
+            if (start <= end) {
+                if (start <= minuteOfDay && minuteOfDay < end) {
+                    return true;
+                }
+            } else if (minuteOfDay >= start || minuteOfDay < end) {
+                return true;
+            }
+        }
+        return false;
     }
 
 
