@@ -127,7 +127,7 @@ public final class NeighbortmdServiceProvider {
                 this.audioEvent.setOnlyFilterLowerBin(true);
 
                 this.audioEvent.setFightBackOn(false);
-                this.audioEvent.setFightBackScheduleOn(false);
+                this.audioEvent.setFightBackScheduleOn(true);
             } else if (false) {
                 this.audioEvent.setSampleRateInHz(AudioUtil.SAMPLE_RATE_IN_16000);
 

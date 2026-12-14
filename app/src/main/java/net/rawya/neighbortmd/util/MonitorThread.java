@@ -3,12 +3,13 @@ package net.rawya.neighbortmd.util;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaPlayer;
-import android.media.audiofx.Equalizer;
-import android.media.audiofx.Visualizer;
+import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
@@ -18,14 +19,12 @@ import android.view.WindowManager;
 import net.rawya.dsp.filter.AudioFilter;
 import net.rawya.dsp.util.AudioEvent;
 import net.rawya.dsp.util.AudioUtil;
+import net.rawya.neighbortmd.R;
 
 import org.apache.commons.lang3.RandomUtils;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.apache.commons.math3.complex.Complex;
 
-import java.text.DecimalFormat;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -175,8 +174,34 @@ public class MonitorThread
                 audioRecord = AudioUtil.getInstance().getAudioRecord(this.audioEvent);
             }
 
-            if (AudioRecord.RECORDSTATE_RECORDING != audioRecord.getRecordingState()) {
-                audioRecord.startRecording();
+            if (audioRecord == null || audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
+                Log.e(LOG_TAG, "AudioRecord is not initialized");
+                if (audioRecord != null) {
+                    audioRecord.release();
+                }
+                audioRecord = null;
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                continue;
+            }
+
+            try {
+                if (AudioRecord.RECORDSTATE_RECORDING != audioRecord.getRecordingState()) {
+                    audioRecord.startRecording();
+                }
+            } catch (Throwable e) {
+                audioRecord.release();
+                audioRecord = null;
+                Log.e(LOG_TAG, "Unable to start audio recording", e);
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException interruptedException) {
+                    Thread.currentThread().interrupt();
+                }
+                continue;
             }
 
             // audioData is too large, sound will be legacy.
@@ -355,160 +380,83 @@ public class MonitorThread
 
     }
 
+    public void playFightBackNow() {
+        this.fightBack(this.audioEvent);
+    }
+
     private void fightBack(AudioEvent audioEvent) {
         MediaPlayer mediaPlayer = null;
-        Equalizer mediaPlayerEqualizer = null;
-        Visualizer mediaPlayerVisualizer = null;
-
         audioEvent.setFightBackForce(false);
 
-        AudioManager audioManager = (AudioManager) AppUtil.getContext().getSystemService(Context.AUDIO_SERVICE);
-        int volumeMax = 0;
-        volumeMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        Log.d(LOG_TAG, "audioManager volumeMax: " + volumeMax);
+        AudioManager audioManager = (AudioManager) AppUtil.getContext()
+                .getSystemService(Context.AUDIO_SERVICE);
 
-        int volume = 0;
-        int volumeOnPlaying = volumeMax - 2;
-        int playingTime = 0;
-        int playingTimeMax = 1;
-
-        String fightBackMusiz = "/sdcard/tmd.ogg";
         try {
-            Log.d(LOG_TAG, "fightBack: " + fightBackMusiz);
+            File audioDirectory = AppUtil.getContext().getExternalFilesDir(null);
+            File fightBackFile = audioDirectory == null
+                    ? null
+                    : new File(audioDirectory, "tmd.ogg");
 
-            if (null == mediaPlayer) {
-                mediaPlayer = MediaPlayer.create(AppUtil.getContext(), android.net.Uri.parse("file:" + fightBackMusiz));
-                mediaPlayer.setAudioStreamType(AudioManager.STREAM_MUSIC);
-
-                mediaPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                    public void onCompletion(MediaPlayer mediaPlayer) {
-                        Log.d(LOG_TAG, "onCompletion: ");
-                    }
-                });
-                mediaPlayer.setOnBufferingUpdateListener(new MediaPlayer.OnBufferingUpdateListener() {
-                    public void onBufferingUpdate(MediaPlayer var1, int var2) {
-                        Log.d(LOG_TAG, "onBufferingUpdate: " + var2);
-                    }
-                });
-
-                if (false) {
-                    try {
-                        //EqualizerHandler mediaPlayerEqualizerHandler = new EqualizerHandler(mediaPlayer.getAudioSessionId());
-                        mediaPlayerEqualizer = new Equalizer(1, mediaPlayer.getAudioSessionId());
-
-                        short[] range = mediaPlayerEqualizer.getBandLevelRange();
-                        for (int bandIndex = 0; bandIndex < range.length; bandIndex++) {
-                            Log.d(LOG_TAG, "range: " + range[bandIndex]);
-                        }
-                        short bandLevelMin = (null == range || 0 == range.length ? 0 : range[0]);
-                        short bandLevelMax = (null == range || range.length < 2 ? 0 : range[1]);
-
-                        for (short bandIndex = 0; bandIndex < mediaPlayerEqualizer.getNumberOfBands(); bandIndex++) {
-                            Log.d(LOG_TAG, "bandFreqRange, bandIndex: " + bandIndex + ", " + //
-                                    (null == mediaPlayerEqualizer.getBandFreqRange(bandIndex) ? "is null."
-                                            : ToStringBuilder.reflectionToString(mediaPlayerEqualizer.getBandFreqRange(bandIndex), ToStringStyle.MULTI_LINE_STYLE)));
-
-                            if (0 == bandIndex) {
-                                mediaPlayerEqualizer.setBandLevel(bandIndex, (short) (bandLevelMax * 0.85));
-                            } else {
-                                mediaPlayerEqualizer.setBandLevel(bandIndex, bandLevelMin);
-                            }
-                        }
-
-                        mediaPlayerEqualizer.setEnabled(true);
-
-                    } catch (Throwable e) {
-                        Log.e(LOG_TAG, "", e);
-                    }
-                }
-
-                try {
-                    mediaPlayerVisualizer = new Visualizer(mediaPlayer.getAudioSessionId());
-                    mediaPlayerVisualizer.setCaptureSize((int) Math.pow(2, 10));
-                    int maxCR = Visualizer.getMaxCaptureRate();
-
-                    if (false) {
-                        mediaPlayerVisualizer.setDataCaptureListener(
-                                new Visualizer.OnDataCaptureListener() {
-                                    public void onWaveFormDataCapture(Visualizer visualizer,
-                                                                      byte[] bytes, int samplingRate) {
-                                        Log.d(LOG_TAG, "onWaveFormDataCapture samplingRate: " + samplingRate);
-
-                                        //for (int i = 0; null != bytes && i < bytes.length; i++) {
-                                        //    bytes[i] = 0;
-                                        //}
-                                    }
-
-                                    public void onFftDataCapture(Visualizer visualizer,
-                                                                 byte[] fftByte, int samplingRate) {
-
-                                        DecimalFormat doubleFormat = new DecimalFormat("00000.00");
-                                        doubleFormat.setNegativePrefix("-");
-                                        doubleFormat.setPositivePrefix(" ");
-
-                                        Log.d(LOG_TAG, "onFftDataCapture samplingRate: " + samplingRate);
-                                        Log.d(LOG_TAG, "onFftDataCapture fftByte: " + fftByte.length);
-
-                                        Complex[] fourier = new Complex[fftByte.length / 2];
-
-                                        for (int binIndex = 0; binIndex < fourier.length; binIndex++) {
-                                            double real = (double) (fftByte[(binIndex * 2) + 0]);
-                                            double imag = (double) (fftByte[(binIndex * 2) + 1]);
-                                            fourier[binIndex] = new Complex(real, imag);
-
-                                            double freqInHertz = (binIndex * samplingRate) / (double) fourier.length;
-
-                                            Log.d(LOG_TAG, "onFftDataCapture freqInHertz: " + binIndex + ", " + doubleFormat.format(freqInHertz));
-                                        }
-                                    }
-                                }, maxCR / 2 /* rate */, true /* waveform */, true /* fft */);
-                    }
-
-                    int[] csr = Visualizer.getCaptureSizeRange();
-                    for (int i = 0; null != csr && i < csr.length; i++) {
-                        Log.d(LOG_TAG, "csr: " + csr[i]);
-                    }
-
-                    mediaPlayerVisualizer.setEnabled(false);
-                } catch (Throwable e) {
-                    Log.e(LOG_TAG, "", e);
+            mediaPlayer = new MediaPlayer();
+            mediaPlayer.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build());
+            AudioDeviceInfo bluetoothOutput = null;
+            for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                if (device.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) {
+                    bluetoothOutput = device;
+                    break;
                 }
             }
+            if (bluetoothOutput == null) {
+                throw new IllegalStateException("No connected Bluetooth A2DP speaker is available");
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    && !mediaPlayer.setPreferredDevice(bluetoothOutput)) {
+                throw new IllegalStateException("Could not route fight-back playback to Bluetooth A2DP");
+            }
 
-            volume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
-            Log.d(LOG_TAG, "audioManager volume: " + volume);
-
-            //mediaPlayer.setVolumeFactor(AudioManager.STREAM_MUSIC, 9);
+            if (fightBackFile != null && fightBackFile.isFile() && fightBackFile.canRead()) {
+                Log.d(LOG_TAG, "fightBack external file: " + fightBackFile.getAbsolutePath());
+                mediaPlayer.setDataSource(fightBackFile.getAbsolutePath());
+            } else {
+                android.content.res.AssetFileDescriptor descriptor =
+                        AppUtil.getContext().getResources().openRawResourceFd(R.raw.tmd);
+                if (descriptor == null) {
+                    throw new IllegalStateException("Built-in tmd.ogg is unavailable");
+                }
+                Log.d(LOG_TAG, "fightBack built-in resource: tmd.ogg");
+                mediaPlayer.setDataSource(
+                        descriptor.getFileDescriptor(),
+                        descriptor.getStartOffset(),
+                        descriptor.getLength());
+                descriptor.close();
+            }
+            mediaPlayer.prepare();
             mediaPlayer.setLooping(false);
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC,
-                    volumeOnPlaying, AudioManager.FLAG_SHOW_UI);
-            Log.d(LOG_TAG, "audioManager volumeOnPlaying: " + volumeOnPlaying);
+            mediaPlayer.setVolume(1.0f, 1.0f);
+            mediaPlayer.setOnCompletionListener(player -> Log.d(LOG_TAG, "Fight-back playback completed"));
+            mediaPlayer.setOnErrorListener((player, what, extra) -> {
+                Log.e(LOG_TAG, "Fight-back playback error: what=" + what + ", extra=" + extra);
+                return false;
+            });
             mediaPlayer.start();
-            Log.d(LOG_TAG, "mediaPlayer  on play");
+            Log.d(LOG_TAG, "Fight-back playback started through Bluetooth A2DP: "
+                    + bluetoothOutput.getProductName());
 
             while (mediaPlayer.isPlaying()) {
-                Log.d(LOG_TAG, "mediaPlayer on play: volumeOnPlaying, playingTime: " + volumeOnPlaying + ", " + playingTime);
-                playingTime = playingTime + 1;
-
-                // 1m
-                if (playingTimeMax < playingTime) {
-                    Log.d(LOG_TAG, "mediaPlayer.stop");
-                    mediaPlayer.pause();
-                    mediaPlayer.reset();
-                }
-                Thread.sleep(15 * 1000);
+                Thread.sleep(100);
             }
-
-            mediaPlayer.release();
-
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC,
-                    volume, AudioManager.FLAG_SHOW_UI);
-            Log.d(LOG_TAG, "mediaPlayer  stop");
-
-            Thread.sleep(18 * 1000);
-        } catch (Exception e) {
-            mediaPlayer = null;
-            Log.d(LOG_TAG, " ", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            Log.e(LOG_TAG, "Fight-back playback was interrupted", e);
+        } catch (java.io.IOException | IllegalArgumentException | IllegalStateException | SecurityException e) {
+            Log.e(LOG_TAG, "Fight-back playback failed", e);
+        } finally {
+            if (mediaPlayer != null) {
+                mediaPlayer.release();
+            }
         }
     }
 
@@ -561,32 +509,9 @@ public class MonitorThread
 
         boolean fightBackSchedule = false;
         if (this.audioEvent.isFightBackScheduleOn()) {
-            int nextMinute = RandomUtils.nextInt(0, 4);
-
-            List<Integer> scheduleList = new ArrayList();
-
-            scheduleList.add(60 * 1 + 15 + nextMinute); //  01:15
-            scheduleList.add(60 * 5 + nextMinute); //  05:00
-            scheduleList.add(60 * 12 + 12 + nextMinute); // 12:12
-            scheduleList.add(60 * 16 + 11 + nextMinute); // 16:11
-
-        /* Test */
-            //scheduleList.add(60 * 11 + 59);
-
-            for (Integer schedule : scheduleList) {
-                Calendar calendarFired = Calendar.getInstance();
-                //calendarFired.after()
-
-                Calendar calendarEnd = Calendar.getInstance();
-                calendarEnd.setTime(calendarFired.getTime());
-                calendarEnd.add(Calendar.MINUTE, 10);
-
-                if (schedule.intValue() < firedTime //
-                        && firedTime < (schedule.intValue() + 10)) {
-                    Log.d(LOG_TAG, "fightBackSchedule: " + Math.round(firedTime / 60) + ":" + (firedTime % 60) //
-                            + " " + Math.round(schedule / 60) + ":" + (schedule % 60));
-                    fightBackSchedule = true;
-                }
+            fightBackSchedule = PropsUtil.getInstance().isFightBackScheduleActive();
+            if (fightBackSchedule) {
+                Log.d(LOG_TAG, "fightBackSchedule: " + hour + ":" + minute);
             }
         }
 
