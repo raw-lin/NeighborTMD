@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace "net.rawya.neighbortmd"
+    namespace "tw.rawly.neighbortmd"
     compileSdkVersion 30
 
     defaultConfig {
-        applicationId "net.rawya.neighbortmd"
+        applicationId "tw.rawly.neighbortmd"
         minSdkVersion 25
         targetSdkVersion 30
         versionCode 1
